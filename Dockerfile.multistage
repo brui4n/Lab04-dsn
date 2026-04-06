@@ -1,0 +1,30 @@
+# ── Etapa 1: Builder (descarga yt-dlp) ───────────────────────────────────────
+FROM node:18-alpine AS builder
+
+# Descarga yt-dlp en el builder
+RUN apk add --no-cache curl \
+    && curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp \
+    && chmod a+rx /usr/local/bin/yt-dlp
+
+
+# ── Etapa 2: Imagen final (ligera, solo lo necesario) ────────────────────────
+FROM node:18-alpine
+
+# python3 requerido por yt-dlp en runtime
+RUN apk add --no-cache python3
+
+WORKDIR /app
+
+# Copiar yt-dlp desde el builder
+COPY --from=builder /usr/local/bin/yt-dlp /usr/local/bin/yt-dlp
+
+# Copiar código fuente (no hay node_modules: la app usa solo módulos nativos de Node)
+COPY server.js .
+COPY package.json .
+
+# Usuario no-root para seguridad
+RUN adduser -D appuser && chown -R appuser /app
+USER appuser
+
+EXPOSE 3500
+CMD ["node", "server.js"]

@@ -1,0 +1,39 @@
+# Usa imagen Alpine para menor tamaño
+FROM node:18-alpine
+
+
+# Instala dependencias del sistema en una sola capa (optimizado)
+RUN apk add --no-cache python3 curl \
+    && curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp \
+    && chmod a+rx /usr/local/bin/yt-dlp
+
+
+# Establece directorio de trabajo
+WORKDIR /app
+
+
+# Copia e instala dependencias primero (mejor cache)
+COPY package.json .
+RUN npm install --omit=dev
+
+
+# Copia el código de la aplicación
+COPY server.js .
+
+
+# Crea un usuario no-root para seguridad
+RUN adduser -D appuser && chown -R appuser /app
+USER appuser
+
+
+# Expone el puerto
+EXPOSE 3500
+
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=5s \
+  CMD node -e "require('http').get('http://localhost:3500', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"
+
+
+# Comando de ejecución
+CMD ["node", "server.js"]
