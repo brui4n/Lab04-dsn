@@ -31,7 +31,7 @@ sem04-2/
 ### 1. Clonar el repositorio
 
 ```bash
-git clone <URL-del-repositorio>
+git clone https://github.com/brui4n/Lab04-dsn
 cd sem04-2
 ```
 
